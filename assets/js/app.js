@@ -21,12 +21,23 @@ function applyTheme() {
     : "<i class='bi bi-moon-stars me-1'></i>深色模式";
 }
 
+function runToolSelectionSync() {
+  const selectedTool = TOOL_CONFIG[state.activeTool];
+  if (selectedTool?.onSelectionChange) {
+    selectedTool.onSelectionChange();
+  }
+}
+
 function renderPanels() {
   Object.values(TOOL_CONFIG).forEach((cfg) => {
     const panel = document.getElementById(cfg.panelId);
     cfg.render(panel);
+    if (cfg.onPanelReady) {
+      cfg.onPanelReady();
+    }
   });
   bindCropTemplateEvents();
+  runToolSelectionSync();
 }
 
 function switchTool(tool) {
@@ -42,6 +53,8 @@ function switchTool(tool) {
   Object.entries(TOOL_CONFIG).forEach(([key, cfg]) => {
     document.getElementById(cfg.panelId).classList.toggle("d-none", key !== tool);
   });
+
+  runToolSelectionSync();
 }
 
 function refreshUI() {
@@ -49,6 +62,7 @@ function refreshUI() {
     onSelect: (id) => {
       state.selectedFileId = id;
       renderPreviews();
+      runToolSelectionSync();
     },
     onRemove: (id) => {
       const removed = removeFile(id);
@@ -59,6 +73,7 @@ function refreshUI() {
   });
 
   renderPreviews();
+  runToolSelectionSync();
 
   renderResults({
     onDownloadSingle: (id) => {
@@ -69,6 +84,7 @@ function refreshUI() {
     onToggleSelect: (id, checked) => markSelected(id, checked),
   });
 }
+
 function bindCropTemplateEvents() {
   const openBtn = document.getElementById("openCropTemplateBtn");
   if (!openBtn) return;
@@ -259,11 +275,15 @@ function bindEvents() {
     const current = state.activeTool;
     const cfg = TOOL_CONFIG[current];
     cfg.render(document.getElementById(cfg.panelId));
+    if (cfg.onPanelReady) {
+      cfg.onPanelReady();
+    }
 
     if (current === "crop") {
       bindCropTemplateEvents();
     }
 
+    runToolSelectionSync();
     setStatus("secondary", "当前功能参数已重置。");
   });
 }
@@ -284,6 +304,3 @@ function init() {
 }
 
 init();
-
-
-

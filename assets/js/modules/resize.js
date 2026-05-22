@@ -1,4 +1,145 @@
-﻿import { canvasToBlob, drawToCanvas, getMimeByFormat, safeFileName } from "../utils.js";
+﻿import { getSelectedFile } from "../state.js";
+import { canvasToBlob, drawToCanvas, getMimeByFormat, safeFileName } from "../utils.js";
+
+function getResizeElements() {
+  return {
+    mode: document.getElementById("resizeMode"),
+    percentW: document.getElementById("resizePercentW"),
+    percentH: document.getElementById("resizePercentH"),
+    pixelW: document.getElementById("resizePixelW"),
+    pixelH: document.getElementById("resizePixelH"),
+    lockRatio: document.getElementById("resizeLockRatio"),
+  };
+}
+
+function getBaseSize() {
+  const selected = getSelectedFile();
+  if (selected?.bitmap) {
+    return { width: selected.bitmap.width, height: selected.bitmap.height };
+  }
+  return null;
+}
+
+function roundInt(value) {
+  return Math.max(1, Math.round(Number(value) || 1));
+}
+
+function roundPercent(value) {
+  const num = Number(value) || 0;
+  return Math.max(0.01, Math.round(num * 100) / 100);
+}
+
+let resizeSyncing = false;
+
+function withSyncGuard(fn) {
+  if (resizeSyncing) return;
+  resizeSyncing = true;
+  try {
+    fn();
+  } finally {
+    resizeSyncing = false;
+  }
+}
+
+function syncFromPercent(percent, base) {
+  const els = getResizeElements();
+  if (!els.percentW || !els.percentH || !els.pixelW || !els.pixelH) return;
+
+  const p = roundPercent(percent);
+  els.percentW.value = String(p);
+  els.percentH.value = String(p);
+  els.pixelW.value = String(roundInt(base.width * (p / 100)));
+  els.pixelH.value = String(roundInt(base.height * (p / 100)));
+}
+
+function syncFromPixelWidth(pixelW, base) {
+  const els = getResizeElements();
+  if (!els.percentW || !els.percentH || !els.pixelW || !els.pixelH) return;
+
+  const w = roundInt(pixelW);
+  const ratio = base.width / base.height;
+  const h = roundInt(w / ratio);
+  const p = roundPercent((w / base.width) * 100);
+
+  els.pixelW.value = String(w);
+  els.pixelH.value = String(h);
+  els.percentW.value = String(p);
+  els.percentH.value = String(p);
+}
+
+function syncFromPixelHeight(pixelH, base) {
+  const els = getResizeElements();
+  if (!els.percentW || !els.percentH || !els.pixelW || !els.pixelH) return;
+
+  const h = roundInt(pixelH);
+  const ratio = base.width / base.height;
+  const w = roundInt(h * ratio);
+  const p = roundPercent((h / base.height) * 100);
+
+  els.pixelW.value = String(w);
+  els.pixelH.value = String(h);
+  els.percentW.value = String(p);
+  els.percentH.value = String(p);
+}
+
+export function syncResizeInputsFromSelection() {
+  const els = getResizeElements();
+  if (!els.lockRatio || !els.lockRatio.checked) return;
+
+  const base = getBaseSize();
+  if (!base) return;
+
+  withSyncGuard(() => {
+    els.percentW.value = "100";
+    els.percentH.value = "100";
+    els.pixelW.value = String(base.width);
+    els.pixelH.value = String(base.height);
+  });
+}
+
+export function bindResizePanelInteractions() {
+  const els = getResizeElements();
+  if (!els.lockRatio) return;
+
+  const attach = (el, eventName, handler) => {
+    if (!el || el.dataset.boundResize === "1") return;
+    el.addEventListener(eventName, handler);
+    el.dataset.boundResize = "1";
+  };
+
+  attach(els.lockRatio, "change", () => {
+    if (!els.lockRatio.checked) return;
+    syncResizeInputsFromSelection();
+  });
+
+  attach(els.percentW, "input", () => {
+    if (!els.lockRatio.checked) return;
+    const base = getBaseSize();
+    if (!base) return;
+    withSyncGuard(() => syncFromPercent(els.percentW.value, base));
+  });
+
+  attach(els.percentH, "input", () => {
+    if (!els.lockRatio.checked) return;
+    const base = getBaseSize();
+    if (!base) return;
+    withSyncGuard(() => syncFromPercent(els.percentH.value, base));
+  });
+
+  attach(els.pixelW, "input", () => {
+    if (!els.lockRatio.checked) return;
+    const base = getBaseSize();
+    if (!base) return;
+    withSyncGuard(() => syncFromPixelWidth(els.pixelW.value, base));
+  });
+
+  attach(els.pixelH, "input", () => {
+    if (!els.lockRatio.checked) return;
+    const base = getBaseSize();
+    if (!base) return;
+    withSyncGuard(() => syncFromPixelHeight(els.pixelH.value, base));
+  });
+}
 
 export function renderResizePanel(container) {
   container.innerHTML = `
@@ -34,6 +175,9 @@ export function renderResizePanel(container) {
       </div>
     </div>
   `;
+
+  bindResizePanelInteractions();
+  syncResizeInputsFromSelection();
 }
 
 export function getResizeParams() {

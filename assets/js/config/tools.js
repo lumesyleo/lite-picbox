@@ -1,4 +1,4 @@
-﻿import { getResizeParams, processResize, renderResizePanel } from "../modules/resize.js";
+﻿import { bindResizePanelInteractions, getResizeParams, processResize, renderResizePanel, syncResizeInputsFromSelection } from "../modules/resize.js";
 import { getCompressParams, processCompress, renderCompressPanel } from "../modules/compress.js";
 import { getConvertParams, processConvert, renderConvertPanel } from "../modules/convert.js";
 import { getCropParams, processCrop, renderCropPanel } from "../modules/crop.js";
@@ -13,6 +13,8 @@ export const TOOL_CONFIG = {
     render: renderResizePanel,
     getParams: getResizeParams,
     process: processResize,
+    onPanelReady: bindResizePanelInteractions,
+    onSelectionChange: syncResizeInputsFromSelection,
   },
   compress: {
     panelId: "panelCompress",

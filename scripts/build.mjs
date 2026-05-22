@@ -27,6 +27,7 @@ async function prepareDir() {
 
 async function copyAssetsAndHtml() {
   await copyFile(path.join(rootDir, "assets", "css", "styles.css"), path.join(outDir, "assets", "css", "styles.css"));
+  await copyFile(path.join(rootDir, "assets", "favicon.svg"), path.join(outDir, "assets", "favicon.svg"));
 
   const html = await readFile(path.join(rootDir, "index.html"), "utf-8");
   const outHtml = html.replace(
