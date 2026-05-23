@@ -107,10 +107,11 @@ export function canEncodeMime(type) {
   }
 }
 
-export function getQualityPreset(mode) {
-  if (mode === "quick") return 0.82;
-  if (mode === "balanced") return 0.66;
-  return 0.42;
+export function getCompressQuality(level) {
+  const numeric = Number(level);
+  const clamped = Number.isFinite(numeric) ? Math.min(10, Math.max(1, Math.round(numeric))) : 5;
+  // 1 档画质最高，10 档体积最小。
+  return 0.95 - ((clamped - 1) * 0.07);
 }
 
 export function humanFileSize(size) {
